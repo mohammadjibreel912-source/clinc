@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حجز موعد | العيادة الذكية</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-blue: #003566;
+            --secondary-blue: #0066cc;
+            --soft-bg: #f8fbff;
+            --accent-green: #2ecc71;
+            --error-red: #e74c3c;
+        }
+
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background: var(--soft-bg); 
+            direction: rtl; 
+            min-height: 100vh; 
+            display: flex; 
+            align-items: center;
+            background-image: radial-gradient(#d1e3f8 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .booking-card { 
+            max-width: 600px; width: 95%; margin: auto; 
+            border-radius: 30px; border: none; 
+            box-shadow: 0 20px 60px rgba(0, 53, 102, 0.1); 
+            background: #ffffff; overflow: hidden; 
+            animation: slideUp 0.6s ease-out; 
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card-header-custom { 
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue)); 
+            padding: 40px 20px; color: white; text-align: center; 
+        }
+
+        .card-header-custom i { font-size: 3rem; margin-bottom: 15px; opacity: 0.9; }
+
+        .btn-group-custom { background: #f0f4f8; padding: 5px; border-radius: 15px; margin-bottom: 30px; }
+
+        .btn-check:checked + .btn-outline-primary {
+            background-color: var(--secondary-blue); border-color: var(--secondary-blue);
+            color: white; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-outline-primary { border: none; color: var(--primary-blue); font-weight: 600; border-radius: 12px !important; transition: 0.3s; }
+
+        .form-control { border-radius: 12px; padding: 12px 20px; border: 2px solid #eef2f7; background: #fbfcfe; transition: 0.3s; }
+        .form-control:focus { border-color: var(--secondary-blue); box-shadow: none; background: #fff; }
+
+        .service-selection { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 25px 0; }
+
+        .service-box {
+            border: 2px solid #eef2f7; border-radius: 15px; padding: 20px;
+            text-align: center; cursor: pointer; transition: 0.3s; position: relative;
+        }
+
+        .service-box i { font-size: 2rem; display: block; margin-bottom: 10px; color: var(--secondary-blue); }
+
+        .form-check-input:checked + .service-label .service-box {
+            border-color: var(--secondary-blue); background: #e7f1ff;
+            transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0, 102, 204, 0.15);
+        }
+
+        .submit-btn { 
+            border-radius: 18px; padding: 18px; font-size: 1.25rem; font-weight: 700; 
+            background: linear-gradient(135deg, var(--accent-green), #27ae60); 
+            border: none; transition: 0.4s; color: white; 
+            box-shadow: 0 10px 20px rgba(46, 204, 113, 0.2);
+        }
+
+        .submit-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(46, 204, 113, 0.3); color: white; }
+
+        .hidden-fields { display: none; }
+        
+        .error-msg { color: var(--error-red); font-size: 0.9rem; margin-top: 10px; display: none; text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card booking-card">
+        <div class="card-header-custom">
+            <i class="fa-solid fa-notes-medical"></i>
+            <h2 class="fw-bold mb-0">عيادتي الذكية</h2>
+            <p class="opacity-75 mb-0 mt-2">يرجى اختيار البيانات بدقة لحجز دوركم</p>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            <form th:action="@{/clinic/add}" method="post" id="bookingForm">
+                
+                <div class="btn-group-custom d-flex mb-4">
+                    <input type="radio" class="btn-check" name="userType" id="oldUser" checked onclick="toggleFields(false)">
+                    <label class="btn btn-outline-primary w-100 py-3" for="oldUser">
+                        <i class="fa-solid fa-user-check me-2"></i> مريض مسجل
+                    </label>
+                    <input type="radio" class="btn-check" name="userType" id="newUser" onclick="toggleFields(true)">
+                    <label class="btn btn-outline-primary w-100 py-3" for="newUser">
+                        <i class="fa-solid fa-user-plus me-2"></i> مريض جديد
+                    </label>
+                </div>
+
+                <div id="oldUserFields" class="mb-4">
+                    <label class="form-label fw-bold text-secondary">ابحث عن اسمك</label>
+                    <select name="existingPatientName" id="existingSelect" class="form-control select2-search">
+                        <option value="">اكتب اسمك هنا...</option>
+                        <option th:each="p : ${allPatients}" th:value="${p.fullName}" th:text="${p.fullName}"></option>
+                    </select>
+                </div>
+
+                <div id="newUserFields" class="hidden-fields mb-4">
+                    <label class="form-label fw-bold text-secondary">بيانات المريض الجديد</label>
+                    <div class="row">
+                        <div class="col-md-6 mb-3"><input type="text" name="firstName" id="firstName" class="form-control" placeholder="الاسم الأول"></div>
+                        <div class="col-md-6 mb-3"><input type="text" name="lastName" id="lastName" class="form-control" placeholder="الاسم الأخير"></div>
+                    </div>
+                </div>
+
+                <label class="form-label fw-bold text-secondary">نوع الخدمة (يرجى اختيار واحدة على الأقل)</label>
+                <div class="service-selection">
+                    <div>
+                        <input type="checkbox" name="nutrition" id="nut" class="form-check-input d-none">
+                        <label for="nut" class="service-label d-block w-100">
+                            <div class="service-box">
+                                <i class="fa-solid fa-leaf"></i>
+                                <span class="fw-bold">تغذية</span>
+                            </div>
+                        </label>
+                    </div>
+                    <div>
+                        <input type="checkbox" name="cosmetic" id="cos" class="form-check-input d-none">
+                        <label for="cos" class="service-label d-block w-100">
+                            <div class="service-box">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span class="fw-bold">تجميل</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="serviceError" class="error-msg"><i class="fa-solid fa-circle-exclamation me-1"></i> يرجى اختيار نوع الخدمة (تغذية أو تجميل)</div>
+
+                <button type="submit" class="btn btn-success submit-btn w-100 shadow-sm mt-3">
+                    <i class="fa-solid fa-calendar-check me-2"></i> تأكيد الحجز الآن
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() { 
+        $('.select2-search').select2({ dir: "rtl" }); 
+
+        // منطق التحقق قبل الإرسال
+        $('#bookingForm').on('submit', function(e) {
+            let isNutrition = $('#nut').is(':checked');
+            let isCosmetic = $('#cos').is(':checked');
+            let isNewUser = $('#newUser').is(':checked');
+            let valid = true;
+
+            // 1. التحقق من الخدمات
+            if (!isNutrition && !isCosmetic) {
+                $('#serviceError').fadeIn();
+                valid = false;
+            } else {
+                $('#serviceError').fadeOut();
+            }
+
+            // 2. التحقق من الأسماء للمريض الجديد
+            if (isNewUser) {
+                if ($('#firstName').val().trim() === "" || $('#lastName').val().trim() === "") {
+                    alert("يرجى إدخال الاسم الأول والأخير للمريض الجديد");
+                    valid = false;
+                }
+            } else {
+                if ($('#existingSelect').val() === "") {
+                    alert("يرجى اختيار اسم مريض من القائمة");
+                    valid = false;
+                }
+            }
+
+            if (!valid) e.preventDefault(); // منع الإرسال إذا كان هناك خطأ
+        });
+    });
+
+    function toggleFields(isNew) {
+        if(isNew) {
+            $('#newUserFields').fadeIn();
+            $('#oldUserFields').hide();
+        } else {
+            $('#newUserFields').hide();
+            $('#oldUserFields').fadeIn();
+        }
+    }
+</script>
+</body>
+</html>
